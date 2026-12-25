@@ -111,18 +111,40 @@
       try {
         const r = await fetch("api/health", { cache: "no-store" });
         const j = r.ok ? await r.json() : null;
-        if (j && j.mode === "live") { this.mode = "live"; this.serverAi = j.ai; this.model = j.model; this.serverHasPassword = j.adminPassword; }
+        if (j && j.mode === "live") { this.mode = "live"; this.serverAi = j.ai; this.model = j.model; this.setupNeeded = j.setupNeeded; this.setupKeySet = j.setupKeySet; }
       } catch { /* no server: trial mode */ }
       if (this.mode === "trial") this.model = store.get("model", "claude-sonnet-5-5");
     },
 
+    // Live mode: staff are identified by a login cookie; "x-app" marks requests as coming from this app.
     _headers() {
-      return { "content-type": "application/json", "x-admin-password": store.get("adminPassword", "") };
+      return { "content-type": "application/json", "x-app": "1" };
     },
     async _json(r) {
       const j = await r.json().catch(() => ({}));
+      if (r.status === 401 && j.login && this.user) { this.user = null; showLogin("Your session has ended. Please log in again."); }
       if (!r.ok) throw new Error((typeof j.error === "string" ? j.error : j.error && j.error.message) || `Request failed (${r.status})`);
       return j;
+    },
+    async _call(method, url, body) {
+      return this._json(await fetch(url, { method, headers: this._headers(), body: body === undefined ? undefined : JSON.stringify(body) }));
+    },
+
+    // ---- live mode: logins, staff accounts, audit, settings ----
+    user: null,
+    async me() { try { this.user = (await this._json(await fetch("api/me", { cache: "no-store" }))).user; } catch { this.user = null; } return this.user; },
+    async login(username, password) { this.user = (await this._call("POST", "api/login", { username, password })).user; return this.user; },
+    async logout() { await this._call("POST", "api/logout", {}).catch(() => {}); this.user = null; },
+    setup(payload) { return this._call("POST", "api/setup", payload); },
+    listUsers() { return this._call("GET", "api/users"); },
+    createUser(u) { return this._call("POST", "api/users", u); },
+    updateUser(id, patch) { return this._call("PATCH", "api/users/" + id, patch); },
+    audit(q = "", limit = 300) { return this._call("GET", `api/audit?limit=${limit}&q=${encodeURIComponent(q)}`); },
+    getSettings() { return this.mode === "live" ? this._call("GET", "api/settings") : Promise.resolve({ retentionMonths: store.get("retentionMonths", 12) }); },
+    saveSettings(patch) {
+      if (this.mode === "live") return this._call("PUT", "api/settings", patch);
+      if (patch.retentionMonths) store.set("retentionMonths", Number(patch.retentionMonths));
+      return this.getSettings();
     },
     _trialList() {
       let list = store.get("candidates", null);
@@ -132,12 +154,12 @@
 
     /** All candidates (array) */
     async listCandidates() {
-      if (this.mode === "live") return this._json(await fetch("api/candidates", { headers: this._headers() }));
+      if (this.mode === "live") return this._call("GET", "api/candidates");
       return this._trialList();
     },
     /** Change fields on one candidate, e.g. App.api.updateCandidate("C101", { stage: "Interview" }) */
     async updateCandidate(id, patch) {
-      if (this.mode === "live") return this._json(await fetch("api/candidates/" + id, { method: "PATCH", headers: this._headers(), body: JSON.stringify(patch) }));
+      if (this.mode === "live") return this._call("PATCH", "api/candidates/" + id, patch);
       const list = this._trialList();
       const c = list.find((x) => x.id === id);
       if (!c) throw new Error("Candidate not found");
@@ -164,11 +186,28 @@
       store.set("candidates", list);
       return { ok: true, id };
     },
+    /** Staff add a candidate (e.g. a CV from a newspaper ad). Extra fields: appliedOn, sourceDetail. */
+    async addCandidate(payload) {
+      if (this.mode === "live") return this._call("POST", "api/candidates", payload);
+      const res = await this.apply(payload);
+      const extra = {};
+      if (payload.appliedOn) extra.appliedOn = payload.appliedOn;
+      if (payload.sourceDetail) extra.sourceDetail = payload.sourceDetail;
+      if (Object.keys(extra).length) await this.updateCandidate(res.id, extra);
+      return res;
+    },
+    /** Delete a candidate and their files (HR Administrator). */
+    async deleteCandidate(id, reason = "") {
+      if (this.mode === "live") return this._call("DELETE", `api/candidates/${id}?reason=${encodeURIComponent(reason)}`);
+      const list = this._trialList().filter((c) => c.id !== id);
+      store.set("candidates", list);
+      return { ok: true };
+    },
     /** URL you can put in <a href> or <audio src> for a CV / recording */
     async fileUrl(ref) {
       if (!ref) return null;
       if (ref.kind === "static") return ref.path;
-      if (ref.kind === "server") return `api/files/${ref.id}?pw=${encodeURIComponent(store.get("adminPassword", ""))}`;
+      if (ref.kind === "server") return `api/files/${ref.id}`; // the login cookie goes with it
       const blob = await idb.get(ref.id);
       return blob ? URL.createObjectURL(blob) : null;
     },
@@ -223,14 +262,26 @@
     if (!mod || !mod.id || !mod.title || typeof mod.render !== "function") { console.error("App.register needs { id, title, render }", mod); return; }
     modules.push(mod);
   }
+  /**
+   * Can the logged-in person do this? Permissions: read, create, update, feedback, verify, delete, users, audit, retention.
+   * Trial mode has no logins, so everything is allowed there (it is for made-up data only).
+   */
+  function can(perm) {
+    if (api.mode !== "live") return true;
+    return Boolean(api.user && api.user.permissions.includes(perm));
+  }
+  // A module may say permission: "create" (or a list: any one is enough) to be shown only to those roles.
+  const allowed = (m) => !m.permission || [].concat(m.permission).some(can);
+
   function renderNav(activeId) {
     const nav = document.getElementById("nav");
     nav.innerHTML = "";
-    modules.forEach((m) => nav.append(h("a", { href: "#/" + m.id, class: m.id === activeId ? "active" : null }, h("span", { class: "icon" }, m.icon || "•"), m.title)));
+    modules.filter(allowed).forEach((m) => nav.append(h("a", { href: "#/" + m.id, class: m.id === activeId ? "active" : null }, h("span", { class: "icon" }, m.icon || "•"), m.title)));
   }
   async function route() {
     const id = (location.hash.replace(/^#\/?/, "") || (modules[0] && modules[0].id) || "").split("?")[0];
-    const mod = modules.find((m) => m.id === id) || modules[0];
+    const visible = modules.filter(allowed);
+    const mod = visible.find((m) => m.id === id) || visible[0];
     renderNav(mod && mod.id);
     const root = document.getElementById("main");
     root.innerHTML = "";
@@ -243,14 +294,82 @@
       root.append(h("div", { class: "error" }, h("strong", {}, `Something went wrong in "${mod.title}": `), String(err.message || err)));
     }
   }
+  // ---------- login (live mode) ----------
+  function showLogin(message) {
+    document.getElementById("nav").innerHTML = "";
+    const userBox = document.getElementById("user-box");
+    if (userBox) userBox.replaceChildren();
+    const root = document.getElementById("main");
+    root.innerHTML = "";
+    const out = h("div", {});
+    const field = (label, input) => h("div", { class: "field" }, h("label", { for: input.id }, label), input);
+    const busy = (btn, on) => { btn.disabled = on; };
+
+    if (api.setupNeeded) {
+      const f = {
+        key: h("input", { id: "setup-key", type: "password", autocomplete: "off" }),
+        name: h("input", { id: "setup-name", autocomplete: "name" }),
+        user: h("input", { id: "setup-user", autocomplete: "username", placeholder: "e.g. hr.admin" }),
+        pw: h("input", { id: "setup-pw", type: "password", autocomplete: "new-password" }),
+        pw2: h("input", { id: "setup-pw2", type: "password", autocomplete: "new-password" }),
+      };
+      const btn = h("button", { class: "primary", type: "submit" }, "Create account");
+      root.append(header("First-time setup", "Create the first HR Administrator account"),
+        h("form", { class: "card", style: { maxWidth: "460px" }, onsubmit: async (e) => {
+          e.preventDefault();
+          if (f.pw.value !== f.pw2.value) return out.replaceChildren(notice("The two passwords don't match.", "red"));
+          busy(btn, true);
+          try {
+            await api.setup({ setupKey: f.key.value, name: f.name.value, username: f.user.value, password: f.pw.value });
+            api.setupNeeded = false;
+            await api.login(f.user.value, f.pw.value);
+            enterApp();
+          } catch (err) { out.replaceChildren(notice(err.message, "red")); busy(btn, false); }
+        } },
+          api.setupKeySet ? notice("Enter the ADMIN_PASSWORD set on Railway as the setup key. It is only used for this first account.", "blue")
+                          : notice("ADMIN_PASSWORD is not set on Railway yet. Add it under Variables (it is the one-time setup key), wait for the redeploy, then reload this page.", "amber"),
+          field("Setup key", f.key), field("Your name", f.name), field("Username", f.user),
+          field("Password (at least 10 characters)", f.pw), field("Password again", f.pw2), out, btn));
+      return;
+    }
+
+    const u = h("input", { id: "login-user", autocomplete: "username" });
+    const pw = h("input", { id: "login-pw", type: "password", autocomplete: "current-password" });
+    const btn = h("button", { class: "primary", type: "submit" }, "Log in");
+    root.append(header("Log in", "Hiring desk: staff only"),
+      h("form", { class: "card", style: { maxWidth: "420px" }, onsubmit: async (e) => {
+        e.preventDefault();
+        busy(btn, true);
+        try { await api.login(u.value, pw.value); enterApp(); }
+        catch (err) { out.replaceChildren(notice(err.message, "red")); busy(btn, false); }
+      } },
+        message ? notice(message, "amber") : null,
+        field("Username", u), field("Password", pw), out, btn,
+        h("p", { class: "muted", style: { marginTop: "10px", marginBottom: 0 } }, "Forgot your password? Ask an HR Administrator to reset it.")));
+    u.focus();
+  }
+
+  function enterApp() {
+    const userBox = document.getElementById("user-box");
+    if (userBox && api.mode === "live" && api.user) {
+      userBox.replaceChildren(
+        h("div", { style: { fontWeight: 600 } }, api.user.name),
+        h("div", { class: "muted", style: { fontSize: "12px" } }, api.user.role),
+        h("button", { style: { marginTop: "6px", fontSize: "12px", padding: "4px 10px" }, onclick: async () => { await api.logout(); showLogin("You have logged out."); } }, "Log out"));
+    }
+    route();
+  }
+
+  let started = false;
   async function start() {
     await api.init();
     document.getElementById("school-name").textContent = window.SCHOOL_DATA.school.name;
     const badgeEl = document.getElementById("mode-badge");
-    if (badgeEl) badgeEl.replaceChildren(api.mode === "live" ? badge("LIVE", "green") : badge("TRIAL · this browser only", "amber"));
-    window.addEventListener("hashchange", route);
-    route();
+    if (badgeEl) badgeEl.replaceChildren(api.mode === "live" ? badge("LIVE", "green") : badge("TRIAL · made-up data only", "amber"));
+    if (!started) { window.addEventListener("hashchange", () => { if (api.mode !== "live" || api.user) route(); }); started = true; }
+    if (api.mode === "live" && !(await api.me())) return showLogin();
+    enterApp();
   }
 
-  window.App = { register, start, route, h, date, opening, staffMember, table, badge, stageBadge, STAGES, stat, header, notice, store, toBase64, api, ai, modules };
+  window.App = { register, start, route, can, h, date, opening, staffMember, table, badge, stageBadge, STAGES, stat, header, notice, store, toBase64, api, ai, modules };
 })();

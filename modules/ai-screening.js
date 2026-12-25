@@ -227,7 +227,7 @@ Return JSON with exactly these keys:
             { label: "Claim / finding", value: (f) => f.item },
             { label: "Status", value: (f) => App.badge(verified[f.item] ? "Verified" : f.status, color[verified[f.item] ? "Verified" : f.status] || "grey") },
             { label: "Note", value: (f) => (verified[f.item] ? `Checked by HR on ${App.date(verified[f.item])}` : f.note || "") + (f.source === "app" ? " (date check by the app)" : "") },
-            { label: "", value: (f) => { const btn = h("button", {}, verified[f.item] ? "Undo" : "Mark verified"); btn.onclick = () => toggle(f.item, btn); return btn; } },
+            { label: "", value: (f) => { if (!App.can("verify")) return ""; const btn = h("button", {}, verified[f.item] ? "Undo" : "Mark verified"); btn.onclick = () => toggle(f.item, btn); return btn; } },
           ],
           items
         )

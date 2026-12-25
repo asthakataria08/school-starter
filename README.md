@@ -20,10 +20,10 @@ In the workshop you'll add: **1)** a candidate pipeline, **2)** AI CV reading an
 ## Go live (about 10 minutes, in the workshop)
 
 **Option A: one click (recommended).** Your facilitator shares a **Deploy on Railway** link. Click it, then:
-1. Paste your `ANTHROPIC_API_KEY`, and choose an `ADMIN_PASSWORD` (any password you'll remember).
+1. Paste your `ANTHROPIC_API_KEY`, and choose an `ADMIN_PASSWORD`. It is the one-time **setup key** used to create the first HR Administrator account.
 2. Click **Deploy**. Railway copies this repo into your GitHub account and starts the app.
 3. In Railway, open the service → **Settings → Networking → Generate Domain**. That's your live link.
-4. Open the link → **Settings** → enter your admin password. Then open `/apply` on your phone and apply as a test candidate.
+4. Open the link → **First-time setup**: enter the setup key and create your HR Administrator account. Add other staff (HR Executive, Academic Coordinator, Principal / Management) on the **Admin** screen. Then open `/apply` on your phone and apply as a test candidate.
 
 **Option B: by hand.** Click **Use this template** on GitHub to make your own repo. Then in Railway: **New Project → Deploy from GitHub repo** → pick it, and:
 - **Variables:** `ANTHROPIC_API_KEY`, `ADMIN_PASSWORD`, `DATA_DIR=/data`
