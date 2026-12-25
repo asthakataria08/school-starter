@@ -264,5 +264,101 @@ window.SCHOOL_DATA.candidates = [
   "recording": null,
   "notes": [],
   "ai": {}
+ },
+ {
+  "id": "C201",
+  "openingId": "OP3",
+  "name": "Dr. Sunita Bhargava",
+  "email": "sunita.bhargava@mail.example",
+  "phone": "9585738843",
+  "experienceYears": 22,
+  "currentSchool": "Pragati Education Trust (8 schools), Vadodara",
+  "qualification": "Ph.D. Education, MS University Baroda (2011)",
+  "bEd": true,
+  "aboutMe": "I have spent twelve years helping a group of schools grow while keeping teaching quality the same on every campus.",
+  "transcript": "",
+  "stage": "Shortlisted",
+  "appliedOn": "2026-11-19",
+  "source": "Referral",
+  "cv": {
+   "name": "C201-sunita.pdf",
+   "kind": "static",
+   "path": "samples/cv/C201-sunita.pdf"
+  },
+  "recording": null,
+  "notes": [],
+  "ai": {}
+ },
+ {
+  "id": "C202",
+  "openingId": "OP4",
+  "name": "Rohan Kapadia",
+  "email": "rohan.kapadia@mail.example",
+  "phone": "9585151261",
+  "experienceYears": 16,
+  "currentSchool": "BrightPath Schools (12 schools), Pune",
+  "qualification": "MBA, Symbiosis Pune (2014); M.A. English (2009)",
+  "bEd": true,
+  "aboutMe": "I like building academic systems that work at scale, from curriculum maps to teacher coaching.",
+  "transcript": "",
+  "stage": "Applied",
+  "appliedOn": "2026-11-19",
+  "source": "Naukri",
+  "cv": {
+   "name": "C202-rohan.pdf",
+   "kind": "static",
+   "path": "samples/cv/C202-rohan.pdf"
+  },
+  "recording": null,
+  "notes": [],
+  "ai": {}
+ },
+ {
+  "id": "C203",
+  "openingId": "OP5",
+  "name": "Meenakshi Pillai",
+  "email": "meenakshi.pillai@mail.example",
+  "phone": "9303905758",
+  "experienceYears": 13,
+  "currentSchool": "Sarvodaya Schools Trust (4 campuses), Surat",
+  "qualification": "M.Com, Veer Narmad South Gujarat University (2007); PG Diploma in School Management (2020)",
+  "bEd": false,
+  "aboutMe": "After a break to care for a parent I returned to school administration. I enjoy making campuses run smoothly.",
+  "transcript": "",
+  "stage": "Applied",
+  "appliedOn": "2026-11-16",
+  "source": "Naukri",
+  "cv": {
+   "name": "C203-meenakshi.pdf",
+   "kind": "static",
+   "path": "samples/cv/C203-meenakshi.pdf"
+  },
+  "recording": null,
+  "notes": [],
+  "ai": {}
+ },
+ {
+  "id": "C204",
+  "openingId": "OP3",
+  "name": "Imran Qureshi",
+  "email": "imran.qureshi@mail.example",
+  "phone": "9610846881",
+  "experienceYears": 20,
+  "currentSchool": "Al-Noor English School, Bharuch",
+  "qualification": "M.Ed, Gujarat University (2008)",
+  "bEd": true,
+  "aboutMe": "Fifteen years leading one school taught me that good leadership is about people. I am ready to lead more than one campus.",
+  "transcript": "",
+  "stage": "Applied",
+  "appliedOn": "2026-11-20",
+  "source": "Naukri",
+  "cv": {
+   "name": "C204-imran.pdf",
+   "kind": "static",
+   "path": "samples/cv/C204-imran.pdf"
+  },
+  "recording": null,
+  "notes": [],
+  "ai": {}
  }
 ];

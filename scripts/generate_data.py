@@ -5,6 +5,7 @@ import json, os, random
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas
+from reportlab.lib.utils import simpleSplit
 
 random.seed(7)
 ROOT = os.path.join(os.path.dirname(__file__), "..")
@@ -49,6 +50,44 @@ openings = [
             {"name": "Extras", "weight": 15, "guide": "Olympiad, remedial programmes, digital tools"},
             {"name": "Communication", "weight": 15, "guide": "Clarity and warmth in the intro recording or about-me text"},
         ],
+    },
+]
+
+def leader_rubric(group_guide, edu_guide):
+    return [
+        {"name": "Experience leading a group of institutions", "weight": 35, "guide": group_guide},
+        {"name": "Education background & expertise", "weight": 25, "guide": edu_guide},
+        {"name": "Long-term commitment", "weight": 20,
+         "guide": "Years spent in each organisation and growth within it (worked out by the app). Gaps between jobs are not counted against anyone"},
+        {"name": "Professional reputation", "weight": 20,
+         "guide": "Only professional evidence in the CV: publications, conference talks, awards, board or committee roles. Not social status, connections or online popularity"},
+    ]
+
+
+openings += [
+    {
+        "id": "OP3", "title": "Director (Group of Schools)", "subject": "Leadership", "classes": "All", "track": "leadership",
+        "type": "Full-time", "postedOn": "2026-11-14", "status": "Open", "openings": 1,
+        "mustHaves": ["Master's degree in Education or a related field", "10+ years in school leadership", "Has led more than one school or campus"],
+        "niceToHaves": ["PhD / Ed.D", "CBSE affiliation and inspection experience", "Experience opening a new campus"],
+        "rubric": leader_rubric("Years leading several schools or campuses; size (students, staff, budget); results achieved across the group",
+                                "Relevant degrees (M.Ed, PhD, management); curriculum, accreditation and CBSE expertise"),
+    },
+    {
+        "id": "OP4", "title": "Chief Education Officer", "subject": "Leadership", "classes": "All", "track": "leadership",
+        "type": "Full-time", "postedOn": "2026-11-14", "status": "Open", "openings": 1,
+        "mustHaves": ["Master's degree in Education or a subject discipline", "10+ years in academic leadership", "Set academic direction across several schools"],
+        "niceToHaves": ["PhD / Ed.D", "Teacher-training programme design", "NEP 2020 implementation experience"],
+        "rubric": leader_rubric("Years setting academic standards, curriculum and teacher development across several schools; measurable learning results",
+                                "Degrees in education or a subject; depth in curriculum, assessment, pedagogy and teacher training"),
+    },
+    {
+        "id": "OP5", "title": "Administrator (Group of Schools)", "subject": "Administration", "classes": "All", "track": "leadership",
+        "type": "Full-time", "postedOn": "2026-11-16", "status": "Open", "openings": 1,
+        "mustHaves": ["Degree in management, commerce or a related field", "8+ years in school or institutional administration", "Has run operations for more than one campus"],
+        "niceToHaves": ["MBA / PG Diploma in Education Management", "CBSE and state compliance know-how", "Experience with school ERP systems"],
+        "rubric": leader_rubric("Years running operations, finance, admissions, HR and compliance across several campuses; scale handled",
+                                "Management, finance or education-management qualifications; compliance and school-operations expertise"),
     },
 ]
 
@@ -202,6 +241,146 @@ for i, (name, subj, degree, bed, yrs, school_name, board, highlights) in enumera
     first = name.split()[0].lower()
     write_cv(os.path.join(CVDIR, f"upload-{i+1}-{first}.pdf"), name, f"{first}@mail.example",
              f"9{random.randint(100000000, 999999999)}", degree, bed, yrs, school_name, board, highlights, subj)
+
+# ---------------- leadership candidates (own random generator so the teacher data above doesn't change) ----------------
+lr = random.Random(11)
+leaders = [
+    # name, opening, stage, about, current org, years, qualification, education lines, roles [(title, org, start, end or None, bullets)], extras
+    ("Dr. Sunita Bhargava", "OP3", "Shortlisted",
+     "I have spent twelve years helping a group of schools grow while keeping teaching quality the same on every campus.",
+     "Pragati Education Trust (8 schools), Vadodara", 22, "Ph.D. Education, MS University Baroda (2011)",
+     ["Ph.D. Education, MS University Baroda (2011)", "M.Ed, Gujarat University (2004)", "B.Ed, Gujarat University (2002)"],
+     [("Regional Academic Director (8 schools, 9,500 students)", "Pragati Education Trust, Vadodara", 2014, None,
+       ["Opened 2 new CBSE campuses; all 8 schools passed CBSE inspection", "Built a common lesson-planning system for 600 teachers"]),
+      ("Principal", "Pragati Public School, Vadodara", 2008, 2014, ["Board results rose from 78% to 91% average"]),
+      ("Coordinator, then Teacher (Science)", "Navrachana School, Vadodara", 2004, 2008, [])],
+     ["Publications: 3 articles in a national education journal on school-network quality",
+      "Speaker, state principals' conference (2023, 2025)", "Member, district school-safety committee"]),
+    ("Rohan Kapadia", "OP4", "Applied",
+     "I like building academic systems that work at scale, from curriculum maps to teacher coaching.",
+     "BrightPath Schools (12 schools), Pune", 16, "MBA, Symbiosis Pune (2014); M.A. English (2009)",
+     ["MBA, Symbiosis Pune (2014)", "M.A. English, Pune University (2009)", "B.Ed, Pune University (2010)"],
+     [("Head of Academics (12 schools)", "BrightPath Schools, Pune", 2024, None, ["Rolled out a new assessment framework across 12 schools"]),
+      ("Academic Lead, West Region (5 schools)", "Lumen School Network, Mumbai", 2022, 2024, ["Ran teacher-training for 300 teachers"]),
+      ("Curriculum Manager", "EduSpark (education company), Mumbai", 2020, 2022, ["Designed digital curriculum used by 40 partner schools"]),
+      ("Vice Principal", "Horizon International School, Pune", 2018, 2020, []),
+      ("Teacher (English)", "Horizon International School, Pune", 2010, 2018, [])],
+     ["Certificate in Instructional Design (2021)", "Conducted NEP 2020 workshops for school leaders"]),
+    ("Meenakshi Pillai", "OP5", "Applied",
+     "After a break to care for a parent I returned to school administration. I enjoy making campuses run smoothly.",
+     "Sarvodaya Schools Trust (4 campuses), Surat", 13, "M.Com, Veer Narmad South Gujarat University (2007); PG Diploma in School Management (2020)",
+     ["M.Com, Veer Narmad South Gujarat University (2007)", "PG Diploma in School Management (2020)"],
+     [("Administrative Head (4 campuses)", "Sarvodaya Schools Trust, Surat", 2019, None,
+       ["Moved fee collection and admissions for 4 campuses onto one school ERP", "Handles CBSE and state compliance filings"]),
+      ("Administrative Officer", "Sarvodaya Schools Trust, Surat", 2008, 2016, ["Managed accounts and transport for 2 campuses"])],
+     ["Career break 2016-2019 (caring for a parent)", "Trained 25 office staff on the new ERP"]),
+    ("Imran Qureshi", "OP3", "Applied",
+     "Fifteen years leading one school taught me that good leadership is about people. I am ready to lead more than one campus.",
+     "Al-Noor English School, Bharuch", 20, "M.Ed, Gujarat University (2008)",
+     ["M.Ed, Gujarat University (2008)", "M.Sc Mathematics, Gujarat University (2004)", "B.Ed, Gujarat University (2005)"],
+     [("Principal", "Al-Noor English School, Bharuch", 2011, None,
+       ["Grew enrolment from 700 to 1,400 students", "Led the school's CBSE affiliation in 2014"]),
+      ("Teacher (Mathematics), then Head of Department", "Bharuch Public School, Bharuch", 2006, 2011, [])],
+     ["CBSE resource person for teacher training (2018-2025)", "Award: district best principal (2021)"]),
+]
+
+
+def write_leader_cv(path, name, email, phone, about, education, roles, extras):
+    pdf = canvas.Canvas(path, pagesize=A4, invariant=1)
+    w, h = A4
+    y = h - 25 * mm
+    pdf.setFont("Helvetica-Bold", 20); pdf.drawString(20 * mm, y, name); y -= 8 * mm
+    pdf.setFont("Helvetica", 10); pdf.drawString(20 * mm, y, f"{email}  |  +91 {phone}"); y -= 12 * mm
+
+    def section(title):
+        nonlocal y
+        pdf.setFont("Helvetica-Bold", 12); pdf.drawString(20 * mm, y, title.upper()); y -= 2 * mm
+        pdf.line(20 * mm, y, w - 20 * mm, y); y -= 6 * mm
+        pdf.setFont("Helvetica", 10.5)
+
+    def line(text, indent=0, bold=False):
+        nonlocal y
+        font = "Helvetica-Bold" if bold else "Helvetica"
+        pdf.setFont(font, 10.5)
+        for part in simpleSplit(text, font, 10.5, w - (40 + indent) * mm):  # wrap long lines
+            pdf.drawString((20 + indent) * mm, y, part); y -= 5.5 * mm
+
+    section("Profile"); line(about); y -= 3 * mm
+    section("Experience")
+    for title, org, start, end, bullets in roles:
+        line(f"{title}  -  {org}", bold=True)
+        line(f"{start} - {end or 'present'}", 4)
+        for b in bullets:
+            line("- " + b, 4)
+        y -= 1.5 * mm
+    y -= 1.5 * mm
+    section("Education")
+    for e in education:
+        line(e)
+    y -= 3 * mm
+    section("Other")
+    for x in extras:
+        line("- " + x)
+    y -= 3 * mm
+    section("References"); line("Available on request")
+    pdf.showPage(); pdf.save()
+
+
+for i, (name, op, stage, about, org, yrs, qual, education, roles, extras) in enumerate(leaders):
+    cid = f"C{201 + i}"
+    parts = name.replace("Dr. ", "").split()
+    first, last = parts[0].lower(), parts[-1].lower()
+    fname = f"{cid}-{first}.pdf"
+    c = {
+        "id": cid, "openingId": op, "name": name,
+        "email": f"{first}.{last}@mail.example",
+        "phone": f"9{lr.randint(100000000, 999999999)}",
+        "experienceYears": yrs, "currentSchool": org, "qualification": qual,
+        "bEd": any("B.Ed" in e for e in education),
+        "aboutMe": about, "transcript": "",
+        "stage": stage, "appliedOn": f"2026-11-{lr.randint(15, 20):02d}", "source": lr.choice(["Website", "Referral", "Naukri"]),
+        "cv": {"name": fname, "kind": "static", "path": f"samples/cv/{fname}"},
+        "recording": None, "notes": [], "ai": {},
+    }
+    write_leader_cv(os.path.join(CVDIR, fname), name, c["email"], c["phone"], about, education, roles, extras)
+    out.append(c)
+
+# A sample Word (.docx) CV for testing "Add CVs" (fictional). Built with the standard library: a .docx is a zip of XML.
+import zipfile
+from xml.sax.saxutils import escape
+
+
+def write_docx(path, paragraphs):
+    body = "".join(f"<w:p><w:r><w:t xml:space=\"preserve\">{escape(t)}</w:t></w:r></w:p>" for t in paragraphs)
+    doc = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+           '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + body + '</w:body></w:document>')
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in [
+            ("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+             '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
+             '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'),
+            ("_rels/.rels", '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+             '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'),
+            ("word/document.xml", doc),
+        ]:
+            info = zipfile.ZipInfo(name, date_time=(2026, 12, 1, 0, 0, 0))  # fixed date so the file doesn't change on every run
+            info.compress_type = zipfile.ZIP_DEFLATED
+            z.writestr(info, data)
+
+
+write_docx(os.path.join(CVDIR, "upload-5-pallavi.docx"), [
+    "Pallavi Deshmukh", "pallavi.deshmukh@mail.example | +91 9123456780 | Nashik",
+    "PROFILE", "English teacher with 7 years of experience in ICSE and HSC schools.",
+    "EXPERIENCE",
+    "English Teacher (Classes 8-10, ICSE) - Riverside Convent School, Nashik - 2021 to present",
+    "  - Runs the school debate club; class average in ICSE English 84% (2025)",
+    "English Teacher (Junior College, HSC) - Sharada Junior College, Nashik - 2016 to 2019",
+    "Part-time Lecturer - Sharada Junior College, Nashik - 2015 to 2016",
+    "EDUCATION", "M.A. English, Savitribai Phule Pune University (2014)", "B.Ed, Savitribai Phule Pune University (2015)",
+    "M.A. English, Savitribai Phule Pune University (2013)",
+    "CERTIFICATIONS", "CTET Paper II (2017)", "Google Certified Educator Level 1 (2022)",
+    "SKILLS", "Google Classroom, Canva, lesson planning, parent communication",
+])
 
 files = {"school": school, "openings": openings, "staff": staff, "candidates": out}
 for k, v in files.items():

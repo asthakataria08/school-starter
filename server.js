@@ -91,6 +91,14 @@ function saveFile(file, allowed) {
   fs.writeFileSync(path.join(FILES_DIR, id + ".meta.json"), JSON.stringify({ type: file.type, name: file.name || id }));
   return id;
 }
+// CV files: PDF, Word (.docx) or a photo/scan of a paper CV. Exact types only (never SVG/HTML, which could run scripts).
+const CV_TYPES = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/jpeg", "image/png", "image/webp"];
+function saveFileExact(file, allowed) {
+  if (!file || !file.data) return null;
+  const type = String(file.type || "").split(";")[0].trim().toLowerCase();
+  if (!allowed.includes(type)) throw Object.assign(new Error("File type not allowed: " + type), { status: 400 });
+  return saveFile({ ...file, type }, allowed); // store only the plain type, never extra text a sender added
+}
 const clean = (v, max = 500) => (v === undefined || v === null ? "" : String(v).slice(0, max).trim());
 
 // ---------- API ----------
@@ -105,7 +113,7 @@ async function api(req, res, url) {
   if (p === "/api/apply" && req.method === "POST") {
     const b = await readBody(req);
     if (!clean(b.name) || !clean(b.email) || !clean(b.openingId)) return send(res, 400, { error: "Name, email and opening are required." });
-    const cvId = saveFile(b.cv, ["application/pdf"]);
+    const cvId = saveFileExact(b.cv, CV_TYPES);
     const recId = saveFile(b.recording, ["audio/", "video/"]);
     const c = {
       id: "C" + Date.now().toString(36).toUpperCase(),
@@ -145,7 +153,7 @@ async function api(req, res, url) {
     const file = path.join(FILES_DIR, f[1]);
     if (!fs.existsSync(file)) return send(res, 404, "Not found");
     const meta = JSON.parse(fs.readFileSync(file + ".meta.json", "utf8"));
-    return send(res, 200, fs.readFileSync(file), { "Content-Type": meta.type || "application/octet-stream", "Cache-Control": "private, max-age=3600" });
+    return send(res, 200, fs.readFileSync(file), { "Content-Type": meta.type || "application/octet-stream", "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" });
   }
 
   // AI proxy: the browser sends { system, messages, max_tokens }; the key stays here.

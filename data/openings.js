@@ -94,5 +94,134 @@ window.SCHOOL_DATA.openings = [
     "guide": "Clarity and warmth in the intro recording or about-me text"
    }
   ]
+ },
+ {
+  "id": "OP3",
+  "title": "Director (Group of Schools)",
+  "subject": "Leadership",
+  "classes": "All",
+  "track": "leadership",
+  "type": "Full-time",
+  "postedOn": "2026-11-14",
+  "status": "Open",
+  "openings": 1,
+  "mustHaves": [
+   "Master's degree in Education or a related field",
+   "10+ years in school leadership",
+   "Has led more than one school or campus"
+  ],
+  "niceToHaves": [
+   "PhD / Ed.D",
+   "CBSE affiliation and inspection experience",
+   "Experience opening a new campus"
+  ],
+  "rubric": [
+   {
+    "name": "Experience leading a group of institutions",
+    "weight": 35,
+    "guide": "Years leading several schools or campuses; size (students, staff, budget); results achieved across the group"
+   },
+   {
+    "name": "Education background & expertise",
+    "weight": 25,
+    "guide": "Relevant degrees (M.Ed, PhD, management); curriculum, accreditation and CBSE expertise"
+   },
+   {
+    "name": "Long-term commitment",
+    "weight": 20,
+    "guide": "Years spent in each organisation and growth within it (worked out by the app). Gaps between jobs are not counted against anyone"
+   },
+   {
+    "name": "Professional reputation",
+    "weight": 20,
+    "guide": "Only professional evidence in the CV: publications, conference talks, awards, board or committee roles. Not social status, connections or online popularity"
+   }
+  ]
+ },
+ {
+  "id": "OP4",
+  "title": "Chief Education Officer",
+  "subject": "Leadership",
+  "classes": "All",
+  "track": "leadership",
+  "type": "Full-time",
+  "postedOn": "2026-11-14",
+  "status": "Open",
+  "openings": 1,
+  "mustHaves": [
+   "Master's degree in Education or a subject discipline",
+   "10+ years in academic leadership",
+   "Set academic direction across several schools"
+  ],
+  "niceToHaves": [
+   "PhD / Ed.D",
+   "Teacher-training programme design",
+   "NEP 2020 implementation experience"
+  ],
+  "rubric": [
+   {
+    "name": "Experience leading a group of institutions",
+    "weight": 35,
+    "guide": "Years setting academic standards, curriculum and teacher development across several schools; measurable learning results"
+   },
+   {
+    "name": "Education background & expertise",
+    "weight": 25,
+    "guide": "Degrees in education or a subject; depth in curriculum, assessment, pedagogy and teacher training"
+   },
+   {
+    "name": "Long-term commitment",
+    "weight": 20,
+    "guide": "Years spent in each organisation and growth within it (worked out by the app). Gaps between jobs are not counted against anyone"
+   },
+   {
+    "name": "Professional reputation",
+    "weight": 20,
+    "guide": "Only professional evidence in the CV: publications, conference talks, awards, board or committee roles. Not social status, connections or online popularity"
+   }
+  ]
+ },
+ {
+  "id": "OP5",
+  "title": "Administrator (Group of Schools)",
+  "subject": "Administration",
+  "classes": "All",
+  "track": "leadership",
+  "type": "Full-time",
+  "postedOn": "2026-11-16",
+  "status": "Open",
+  "openings": 1,
+  "mustHaves": [
+   "Degree in management, commerce or a related field",
+   "8+ years in school or institutional administration",
+   "Has run operations for more than one campus"
+  ],
+  "niceToHaves": [
+   "MBA / PG Diploma in Education Management",
+   "CBSE and state compliance know-how",
+   "Experience with school ERP systems"
+  ],
+  "rubric": [
+   {
+    "name": "Experience leading a group of institutions",
+    "weight": 35,
+    "guide": "Years running operations, finance, admissions, HR and compliance across several campuses; scale handled"
+   },
+   {
+    "name": "Education background & expertise",
+    "weight": 25,
+    "guide": "Management, finance or education-management qualifications; compliance and school-operations expertise"
+   },
+   {
+    "name": "Long-term commitment",
+    "weight": 20,
+    "guide": "Years spent in each organisation and growth within it (worked out by the app). Gaps between jobs are not counted against anyone"
+   },
+   {
+    "name": "Professional reputation",
+    "weight": 20,
+    "guide": "Only professional evidence in the CV: publications, conference talks, awards, board or committee roles. Not social status, connections or online popularity"
+   }
+  ]
  }
 ];

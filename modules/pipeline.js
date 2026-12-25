@@ -126,7 +126,7 @@ App.register({
                 h("dt", {}, "Qualification"), h("dd", {}, c.qualification || "—"),
                 h("dt", {}, "B.Ed"), h("dd", {}, c.bEd ? "Yes" : "No"),
                 h("dt", {}, "Experience"), h("dd", {}, `${c.experienceYears || 0} years`),
-                h("dt", {}, "Heard via"), h("dd", {}, c.source || "—")
+                h("dt", {}, "Source"), h("dd", {}, (c.source || "—") + (c.sourceDetail ? ` (${c.sourceDetail})` : ""))
               )
             )
           ),
