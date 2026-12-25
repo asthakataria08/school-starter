@@ -22,6 +22,7 @@ Modules never talk to storage or Anthropic directly: they only use `App.api.*` a
 index.html          Hiring desk. Loads data → app.js → modules (in sidebar order) → App.start().
 apply.html/apply.js Public application form: CV upload, audio recording, live transcript.
 app.js              Tiny framework: App.register, routing, helpers, App.api (data), App.ai (Claude).
+cv-reader.js        App.cv: reads a CV (PDF, scanned, .docx, photo) with Claude + date checks. Use it, don't re-write CV prompts.
 server.js           Backend for Railway: static files + /api/*. No dependencies. Rarely change.
 styles.css          Shared look. Reuse its classes.
 modules/*.js        One file per screen. THIS is where new features go.
@@ -48,7 +49,8 @@ Use **classic scripts only**: no `import`/`export`, no build step, no npm packag
 | `await App.api.updateCandidate(id, patch)` | Save changes, e.g. `{ stage: "Interview" }` or `{ ai: {...c.ai, screening} }` |
 | `await App.api.fileUrl(c.cv)` / `fileUrl(c.recording)` | URL for `<a href>` / `<audio src>` |
 | `await App.api.fileBase64(c.cv)` | CV PDF as base64, to send to Claude |
-| `await App.ai({ prompt, system, pdf, json, maxTokens })` | Ask Claude. `json: true` returns a parsed object. `pdf: base64` lets Claude read a PDF. |
+| `await App.ai({ prompt, system, pdf, image, json, maxTokens })` | Ask Claude. `json: true` returns a parsed object. `pdf: base64` lets Claude read a PDF; `image: {data, type}` a photo. |
+| `await App.cv.readRef(c.cv)` / `App.cv.read(file, name)` | Read any CV into a profile (with `findings` and `dateChecks`) |
 | `App.h(tag, attrs, ...children)` | Create elements (`onclick` etc. take functions) |
 | `App.header`, `App.stat`, `App.table(cols, rows, {onRowClick, rowClass, empty})`, `App.badge`, `App.stageBadge`, `App.notice(text, color)` | UI building blocks |
 | `App.opening(id)`, `App.staffMember(id)`, `App.date(iso)`, `App.STAGES` | Look-ups and formatting |
@@ -61,7 +63,7 @@ CSS classes: `card`, `grid grid-2|3|4`, `row` + `field` (forms), `kv` (definitio
 - `school`: name, city, board, `today` (treat as **2026-11-21** for seed data), `days` (Mon–Sat), `periods` (6).
 - `openings` (2): id, title, subject, classes, mustHaves, niceToHaves, `rubric` [{name, weight (%), guide}].
 - `staff` (10): id, name, role (Principal, HODs, Teachers…), subject, email, `timetable[day][periodIndex]` = class id or `null` when free.
-- `candidates`: id, openingId, name, email, phone, experienceYears, currentSchool, qualification, bEd, aboutMe, transcript, stage (one of `App.STAGES`), appliedOn, source, `cv` (file ref or null), `recording` (file ref with type, seconds, or null), notes [], `ai` {} (store AI results here, e.g. `ai.profile`, `ai.screening`).
+- `candidates`: id, openingId, name, email, phone, experienceYears, currentSchool, qualification, bEd, aboutMe, transcript, stage (one of `App.STAGES`), appliedOn, source, `cv` (file ref or null), `recording` (file ref with type, seconds, or null), notes [], `ai` {} (store AI results here, e.g. `ai.profile`, `ai.screening`, `ai.verified` = {claim: date HR checked it}), optional `sourceDetail` (e.g. who referred them).
 
 Never add real people's data.
 

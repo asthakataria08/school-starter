@@ -132,43 +132,23 @@ App.register({
 
     async function readCv(c) {
       if (!c.cv) throw new Error("This candidate has no CV uploaded, so there is nothing to read.");
-      const pdf = await App.api.fileBase64(c.cv);
-      const profile = await App.ai({
-        system: SYSTEM,
-        pdf,
-        json: true,
-        maxTokens: 4000,
-        prompt: `Read this teacher's CV and extract the facts. Return JSON with exactly these keys:
-{
-  "degree": "highest relevant degree(s) and subject",
-  "bEd": true/false/null (null if the CV does not say),
-  "totalYears": number or null (total teaching years, including tutoring and part-time),
-  "subjects": ["subjects taught"],
-  "classesTaught": ["e.g. Classes 6-8"],
-  "boards": ["e.g. CBSE, ICSE, State board"],
-  "roles": [{ "title": "job title", "organisation": "employer name", "startYear": number, "endYear": number or null if current, "institutionsLed": number or null (schools/campuses this role oversaw) }],
-  "highlights": ["2-4 short highlights about teaching or leadership, including publications, talks, awards or committee roles"],
-  "gapsToClarify": ["things that are unclear or missing and worth asking about politely; do not treat career breaks as a problem"],
-  "summary": "one line about them as a teacher"
-}`,
-      });
-      await save(c, { profile: { ...profile, readOn: new Date().toISOString() } });
+      const { name: _n, email: _e, phone: _p, ...profile } = await App.cv.readRef(c.cv); // contact details aren't needed for screening
+      await save(c, { profile });
     }
 
     async function screen(c, o) {
       const leader = o.track === "leadership";
-      // Leadership screening needs the job list for the commitment maths, so read the CV first if needed.
-      if (leader && c.cv && !(c.ai && c.ai.profile && Array.isArray(c.ai.profile.roles))) await readCv(c);
+      // Screening works from the CV summary, so read the CV first if that hasn't happened (any file type).
+      if (c.cv && !(c.ai && c.ai.profile && Array.isArray(c.ai.profile.roles))) await readCv(c);
       const p = c.ai && c.ai.profile;
       const stay = leader && p ? commitment(p.roles) : null;
-      const pdf = !p && c.cv ? await App.api.fileBase64(c.cv) : null; // no CV summary yet: let Claude read the CV itself
       const evidence = p
-        ? "CV summary (extracted earlier):\n" + JSON.stringify({ ...p, readOn: undefined }, null, 2)
-        : pdf ? "The CV is attached as a PDF." : "No CV was uploaded. Say so where it matters.";
+        ? "CV summary (extracted earlier; every item is the candidate's own claim unless HR verified it):\n" +
+          JSON.stringify({ ...p, readOn: undefined, fileKind: undefined, verifiedByHr: Object.keys((c.ai && c.ai.verified) || {}) }, null, 2)
+        : "No CV was uploaded. Say so where it matters.";
 
       const result = await App.ai({
         system: SYSTEM,
-        pdf,
         json: true,
         maxTokens: 4000,
         prompt: `Screen one applicant for this role at a CBSE school${leader ? " group" : ""}.
@@ -226,17 +206,50 @@ Return JSON with exactly these keys:
     const list = (items) => (items && items.length ? h("ul", {}, items.map((x) => h("li", {}, x))) : h("p", { class: "muted" }, "None noted."));
     const asText = (v) => (Array.isArray(v) ? (v.length ? v.join(", ") : "—") : v === true ? "Yes" : v === false ? "No" : v === null || v === undefined || v === "" ? "Not stated" : String(v));
 
-    function profileView(p) {
+    // Verification: Claude and the date check label each claim; only a person can mark one Verified.
+    function verificationView(p, c) {
+      const items = [...(p.findings || []), ...(p.dateChecks || [])];
+      if (!items.length) return null;
+      const verified = (c.ai && c.ai.verified) || {};
+      const color = { Verified: "green", "Candidate-Declared": "grey", "Requires Verification": "amber", "Potential Inconsistency": "red" };
+      const toggle = async (item, btn) => {
+        btn.disabled = true;
+        const next = { ...verified };
+        if (next[item]) delete next[item]; else next[item] = new Date().toISOString();
+        try { await save(c, { verified: next }); draw(); }
+        catch (err) { btn.disabled = false; btn.after(App.notice(err.message, "red")); }
+      };
+      return h("div", { style: { marginTop: "10px" } },
+        h("strong", {}, "Verification"),
+        h("p", { class: "muted", style: { margin: "2px 0 6px" } }, "Labels are suggestions to guide checks, not judgements. Only HR marks an item Verified, after seeing the document."),
+        App.table(
+          [
+            { label: "Claim / finding", value: (f) => f.item },
+            { label: "Status", value: (f) => App.badge(verified[f.item] ? "Verified" : f.status, color[verified[f.item] ? "Verified" : f.status] || "grey") },
+            { label: "Note", value: (f) => (verified[f.item] ? `Checked by HR on ${App.date(verified[f.item])}` : f.note || "") + (f.source === "app" ? " (date check by the app)" : "") },
+            { label: "", value: (f) => { const btn = h("button", {}, verified[f.item] ? "Undo" : "Mark verified"); btn.onclick = () => toggle(f.item, btn); return btn; } },
+          ],
+          items
+        )
+      );
+    }
+
+    function profileView(p, c) {
       return h("div", {},
         h("h3", {}, "📄 CV summary ", h("span", { class: "muted", style: { fontWeight: "normal", fontSize: "13px" } }, "read " + App.date(p.readOn))),
         p.summary ? h("p", {}, h("em", {}, p.summary)) : null,
         h("dl", { class: "kv" },
+          p.currentDesignation ? [h("dt", {}, "Current role"), h("dd", {}, asText(p.currentDesignation) + (p.currentOrganisation ? ", " + p.currentOrganisation : ""))] : null,
           h("dt", {}, "Degree"), h("dd", {}, asText(p.degree)),
+          p.professionalQualifications ? [h("dt", {}, "Professional quals"), h("dd", {}, asText(p.professionalQualifications))] : null,
           h("dt", {}, "B.Ed"), h("dd", {}, asText(p.bEd)),
-          h("dt", {}, "Teaching years"), h("dd", {}, asText(p.totalYears)),
+          h("dt", {}, "Years in education"), h("dd", {}, asText(p.totalYears) + (p.teachingYears !== undefined && p.teachingYears !== null ? ` (teaching: ${p.teachingYears})` : "")),
           h("dt", {}, "Subjects"), h("dd", {}, asText(p.subjects)),
           h("dt", {}, "Classes"), h("dd", {}, asText(p.classesTaught)),
-          h("dt", {}, "Boards"), h("dd", {}, asText(p.boards))
+          h("dt", {}, "Boards"), h("dd", {}, asText(p.boards)),
+          p.certifications ? [h("dt", {}, "Certifications"), h("dd", {}, asText(p.certifications))] : null,
+          p.techSkills ? [h("dt", {}, "Tech skills"), h("dd", {}, asText(p.techSkills))] : null,
+          p.achievements ? [h("dt", {}, "Achievements"), h("dd", {}, asText(p.achievements))] : null
         ),
         Array.isArray(p.roles) && p.roles.length
           ? h("div", { style: { marginTop: "10px" } }, h("strong", {}, "Work history"),
@@ -252,8 +265,9 @@ Return JSON with exactly these keys:
           : null,
         h("div", { class: "grid grid-2", style: { marginTop: "10px" } },
           h("div", {}, h("strong", {}, "Highlights"), list(p.highlights)),
-          h("div", {}, h("strong", {}, "Gaps to clarify"), list(p.gapsToClarify))
-        )
+          h("div", {}, h("strong", {}, "Missing or to clarify"), list([...(p.missingInfo || []), ...(p.gapsToClarify || [])]))
+        ),
+        verificationView(p, c)
       );
     }
 
@@ -274,7 +288,9 @@ Return JSON with exactly these keys:
           App.badge("Suggests: " + s.recommendation, recColor[s.recommendation])
         ),
         stayBox,
-        unscored.length
+        s.total === null
+          ? App.notice("Nothing could be scored from the evidence available. Use the interview, a demo lesson or documents to assess this candidate.", "amber")
+          : unscored.length
           ? App.notice(`Not enough evidence to score: ${unscored.join(", ")}. The total uses the other ${s.coveredWeight}% of the rubric. Ask about these in the interview.`, "amber")
           : null,
         App.table(
@@ -318,7 +334,7 @@ Return JSON with exactly these keys:
           h("div", { style: { display: "flex", gap: "8px", flexWrap: "wrap" } }, cvBtn, screenBtn)
         ),
         out,
-        p ? h("div", { style: { marginTop: "14px" } }, profileView(p)) : null,
+        p ? h("div", { style: { marginTop: "14px" } }, profileView(p, c)) : null,
         s ? h("div", { style: { marginTop: "14px" } }, screeningView(s, o)) : null
       );
     }

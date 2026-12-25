@@ -189,10 +189,12 @@
    * const text = await App.ai({ prompt: "Write a JD for ...", system: "You are ..." });
    * const obj  = await App.ai({ prompt: "...", json: true });          // parsed JSON back
    * const obj  = await App.ai({ prompt: "Extract ...", pdf: base64, json: true }); // read a PDF
+   * const obj  = await App.ai({ prompt: "Extract ...", image: { data: base64, type: "image/jpeg" }, json: true }); // read a photo/scan
    */
-  async function ai({ prompt, system, pdf, json = false, maxTokens = 1500 }) {
+  async function ai({ prompt, system, pdf, image, json = false, maxTokens = 1500 }) {
     const content = [];
     if (pdf) content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: pdf } });
+    if (image) content.push({ type: "image", source: { type: "base64", media_type: image.type, data: image.data } });
     content.push({ type: "text", text: json ? prompt + "\n\nRespond with ONLY valid JSON. No markdown, no explanation." : prompt });
     const body = { system: system || "You help an Indian K-12 school with teacher recruitment. Be concise, fair and practical.", messages: [{ role: "user", content }], max_tokens: maxTokens };
 

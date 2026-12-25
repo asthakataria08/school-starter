@@ -345,6 +345,43 @@ for i, (name, op, stage, about, org, yrs, qual, education, roles, extras) in enu
     write_leader_cv(os.path.join(CVDIR, fname), name, c["email"], c["phone"], about, education, roles, extras)
     out.append(c)
 
+# A sample Word (.docx) CV for testing "Add CVs" (fictional). Built with the standard library: a .docx is a zip of XML.
+import zipfile
+from xml.sax.saxutils import escape
+
+
+def write_docx(path, paragraphs):
+    body = "".join(f"<w:p><w:r><w:t xml:space=\"preserve\">{escape(t)}</w:t></w:r></w:p>" for t in paragraphs)
+    doc = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+           '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + body + '</w:body></w:document>')
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in [
+            ("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+             '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
+             '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'),
+            ("_rels/.rels", '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+             '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'),
+            ("word/document.xml", doc),
+        ]:
+            info = zipfile.ZipInfo(name, date_time=(2026, 12, 1, 0, 0, 0))  # fixed date so the file doesn't change on every run
+            info.compress_type = zipfile.ZIP_DEFLATED
+            z.writestr(info, data)
+
+
+write_docx(os.path.join(CVDIR, "upload-5-pallavi.docx"), [
+    "Pallavi Deshmukh", "pallavi.deshmukh@mail.example | +91 9123456780 | Nashik",
+    "PROFILE", "English teacher with 7 years of experience in ICSE and HSC schools.",
+    "EXPERIENCE",
+    "English Teacher (Classes 8-10, ICSE) - Riverside Convent School, Nashik - 2021 to present",
+    "  - Runs the school debate club; class average in ICSE English 84% (2025)",
+    "English Teacher (Junior College, HSC) - Sharada Junior College, Nashik - 2016 to 2019",
+    "Part-time Lecturer - Sharada Junior College, Nashik - 2015 to 2016",
+    "EDUCATION", "M.A. English, Savitribai Phule Pune University (2014)", "B.Ed, Savitribai Phule Pune University (2015)",
+    "M.A. English, Savitribai Phule Pune University (2013)",
+    "CERTIFICATIONS", "CTET Paper II (2017)", "Google Certified Educator Level 1 (2022)",
+    "SKILLS", "Google Classroom, Canva, lesson planning, parent communication",
+])
+
 files = {"school": school, "openings": openings, "staff": staff, "candidates": out}
 for k, v in files.items():
     with open(os.path.join(DATA, f"{k}.js"), "w") as fh:
