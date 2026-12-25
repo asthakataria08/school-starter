@@ -69,6 +69,26 @@ App.register({
       details.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
+    // ---- delete (HR Administrator only; the server checks too) ----
+    function deleteBox(c) {
+      const reason = h("input", { placeholder: "Reason, e.g. retention period over / candidate asked", maxlength: "200", style: { flex: "1 1 260px" } });
+      const btn = h("button", { style: { color: "var(--red)", borderColor: "var(--red)" }, onclick: async () => {
+        const typed = prompt(`This permanently deletes ${c.name}, their CV, recording and AI results. It can't be undone.\n\nType DELETE to confirm.`);
+        if (typed !== "DELETE") return;
+        btn.disabled = true;
+        try {
+          await App.api.deleteCandidate(c.id, reason.value.trim());
+          candidates = candidates.filter((x) => x.id !== c.id);
+          selectedId = null;
+          drawBoard();
+          details.replaceChildren(App.notice(`${c.name} and their files were deleted. The audit log records the deletion (without personal details).`, "green"));
+        } catch (err) { btn.disabled = false; details.append(App.notice(err.message, "red")); }
+      } }, "Delete candidate");
+      return h("details", { style: { marginTop: "16px" } },
+        h("summary", { class: "muted", style: { cursor: "pointer" } }, "Delete this candidate (HR Administrator)"),
+        h("div", { class: "filters", style: { marginTop: "8px" } }, reason, btn));
+    }
+
     // ---- details panel ----
     async function drawDetails() {
       const c = candidates.find((x) => x.id === selectedId);
@@ -146,9 +166,11 @@ App.register({
             ? h("pre", { class: "ai" }, said || about)
             : h("p", { class: "muted" }, "No transcript or about-me text."),
 
-          h("h3", {}, "Change stage"),
-          h("div", { class: "filters" }, stageSelect, saveBtn),
-          status
+          App.can("update")
+            ? [h("h3", {}, "Change stage"), h("div", { class: "filters" }, stageSelect, saveBtn)]
+            : h("p", { class: "muted" }, "Your role can view candidates but not change their stage."),
+          status,
+          App.can("delete") ? deleteBox(c) : null
         )
       );
     }

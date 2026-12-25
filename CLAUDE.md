@@ -13,6 +13,7 @@ It runs in two modes, chosen automatically. **Every feature must work in both.**
 | Backend | `server.js` (Node, no npm packages) | none |
 | Data | `DATA_DIR/candidates.json` + uploaded files | the browser (localStorage + IndexedDB) |
 | AI | browser → `/api/ai` → server adds the key → Anthropic | browser → Anthropic directly, key from Settings |
+| Staff access | personal logins, 4 roles, audit log (`security.js`) | no logins: made-up data only |
 
 Modules never talk to storage or Anthropic directly: they only use `App.api.*` and `App.ai()`. Keep it that way.
 
@@ -24,6 +25,7 @@ apply.html/apply.js Public application form: CV upload, audio recording, live tr
 app.js              Tiny framework: App.register, routing, helpers, App.api (data), App.ai (Claude).
 cv-reader.js        App.cv: reads a CV (PDF, scanned, .docx, photo) with Claude + date checks. Use it, don't re-write CV prompts.
 server.js           Backend for Railway: static files + /api/*. No dependencies. Rarely change.
+security.js         Logins, roles/permissions, audit log, retention, file shredding (used by server.js).
 styles.css          Shared look. Reuse its classes.
 modules/*.js        One file per screen. THIS is where new features go.
 modules/_template.js  Copy this to start a module (not loaded itself).
@@ -55,6 +57,8 @@ Use **classic scripts only**: no `import`/`export`, no build step, no npm packag
 | `App.header`, `App.stat`, `App.table(cols, rows, {onRowClick, rowClass, empty})`, `App.badge`, `App.stageBadge`, `App.notice(text, color)` | UI building blocks |
 | `App.opening(id)`, `App.staffMember(id)`, `App.date(iso)`, `App.STAGES` | Look-ups and formatting |
 | `App.store.get/set` | Small per-browser settings |
+| `App.can(perm)` / module `permission: "create"` | Role checks: read, create, update, feedback, verify, delete, users, audit, retention. Always true in trial mode. The server enforces them too. |
+| `App.api.addCandidate(p)` / `deleteCandidate(id, reason)` | Staff add (records who) / delete with files (HR Administrator) |
 
 CSS classes: `card`, `grid grid-2|3|4`, `row` + `field` (forms), `kv` (definition list), `board`/`column`/`cand` (kanban), `muted`, `empty`, `pre.ai` (AI text output), `primary` buttons.
 

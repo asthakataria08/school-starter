@@ -4,6 +4,7 @@ App.register({
   id: "add-cvs",
   title: "Add CVs",
   icon: "📥",
+  permission: "create", // HR Administrator and HR Executive
   async render(root, data) {
     const { h } = App;
     root.append(
@@ -208,7 +209,7 @@ App.register({
       row.saveBtn.disabled = true;
       row.removeBtn.disabled = true;
       try {
-        const res = await App.api.apply({
+        const res = await App.api.addCandidate({
           openingId: roleSelect.value,
           name,
           email,
@@ -221,19 +222,16 @@ App.register({
           transcript: "",
           source: sourceSelect.value,
           cv: { name: row.file.name, type: App.cv.mime(row.file), data: row.base64 },
+          appliedOn: dateInput.value || todayIso,
+          sourceDetail: detailInput.value.trim(),
         });
-        // Keep what Claude read, so AI Screening doesn't need to read the CV again.
-        // Add what the form endpoint doesn't take: received date, source detail, and what Claude read
+        // Keep what Claude read, so AI Screening doesn't need to read the CV again
         // (contact details are left out of the profile, so they aren't sent to Claude again when screening).
         let note = "";
-        if (res && res.id) {
-          const patch = { appliedOn: dateInput.value || todayIso, sourceDetail: detailInput.value.trim() };
-          if (row.profile) {
-            const { name: _n, email: _e, phone: _p, ...profile } = row.profile;
-            patch.ai = { profile };
-          }
-          try { await App.api.updateCandidate(res.id, patch); }
-          catch { note = " (The received date and CV summary weren't saved; AI Screening will read the CV again.)"; }
+        if (res && res.id && row.profile) {
+          const { name: _n, email: _e, phone: _p, ...profile } = row.profile;
+          try { await App.api.updateCandidate(res.id, { ai: { profile } }); }
+          catch { note = " (The CV summary wasn't saved; AI Screening will read the CV again.)"; }
         }
         candidates = await App.api.listCandidates().catch(() => candidates);
         row.saved = true;
